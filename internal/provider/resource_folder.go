@@ -33,6 +33,7 @@ type folderResourceModel struct {
 	Devices          types.List   `tfsdk:"devices"`
 	FSWatcherEnabled types.Bool   `tfsdk:"fs_watcher_enabled"`
 	RescanIntervalS  types.Int64  `tfsdk:"rescan_interval_s"`
+	IgnoreDelete     types.Bool   `tfsdk:"ignore_delete"`
 }
 
 func (r *FolderResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -79,6 +80,12 @@ func (r *FolderResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 				Default:     int64default.StaticInt64(3600),
 				Description: "Periodic full rescan interval, in seconds.",
 			},
+			"ignore_delete": schema.BoolAttribute{
+				Optional:    true,
+				Computed:    true,
+				Default:     booldefault.StaticBool(false),
+				Description: "When true, deletions on other devices are not propagated to this instance's copy of the folder - the local file is kept instead of being removed. Meaningful on receiveonly/sendreceive folders; has no effect on a sendonly folder since it never receives changes.",
+			},
 		},
 	}
 }
@@ -112,6 +119,7 @@ func (r *FolderResource) modelToFolder(ctx context.Context, m folderResourceMode
 		Devices:          devices,
 		FSWatcherEnabled: m.FSWatcherEnabled.ValueBool(),
 		RescanIntervalS:  m.RescanIntervalS.ValueInt64(),
+		IgnoreDelete:     m.IgnoreDelete.ValueBool(),
 	}, nil
 }
 
@@ -132,6 +140,7 @@ func (r *FolderResource) folderToModel(ctx context.Context, f *folder) (folderRe
 		Devices:          devicesList,
 		FSWatcherEnabled: types.BoolValue(f.FSWatcherEnabled),
 		RescanIntervalS:  types.Int64Value(f.RescanIntervalS),
+		IgnoreDelete:     types.BoolValue(f.IgnoreDelete),
 	}, nil
 }
 

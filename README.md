@@ -43,6 +43,7 @@ immutable (`RequiresReplace`).
 | `devices` | list(string), required | Device IDs shared with (besides this instance itself) |
 | `fs_watcher_enabled` | bool, optional | Default `true` |
 | `rescan_interval_s` | int64, optional | Default `3600` |
+| `ignore_delete` | bool, optional | Default `false`. When `true`, deletions on other devices are not propagated - the local copy is kept. Meaningful on `receiveonly`/`sendreceive` folders; a no-op on `sendonly` (never receives anything to ignore). |
 
 ### `syncthing_device`
 

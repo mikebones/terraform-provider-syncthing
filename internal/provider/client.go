@@ -83,6 +83,7 @@ type folder struct {
 	Devices          []folderDevice `json:"devices"`
 	FSWatcherEnabled bool           `json:"fsWatcherEnabled"`
 	RescanIntervalS  int64          `json:"rescanIntervalS"`
+	IgnoreDelete     bool           `json:"ignoreDelete"`
 }
 
 func (c *client) getFolder(id string) (*folder, error) {
