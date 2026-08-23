@@ -26,14 +26,15 @@ func NewFolderResource() resource.Resource {
 }
 
 type folderResourceModel struct {
-	ID               types.String `tfsdk:"id"`
-	Label            types.String `tfsdk:"label"`
-	Path             types.String `tfsdk:"path"`
-	Type             types.String `tfsdk:"type"`
-	Devices          types.List   `tfsdk:"devices"`
-	FSWatcherEnabled types.Bool   `tfsdk:"fs_watcher_enabled"`
-	RescanIntervalS  types.Int64  `tfsdk:"rescan_interval_s"`
-	IgnoreDelete     types.Bool   `tfsdk:"ignore_delete"`
+	ID                types.String `tfsdk:"id"`
+	Label             types.String `tfsdk:"label"`
+	Path              types.String `tfsdk:"path"`
+	Type              types.String `tfsdk:"type"`
+	Devices           types.List   `tfsdk:"devices"`
+	FSWatcherEnabled  types.Bool   `tfsdk:"fs_watcher_enabled"`
+	RescanIntervalS   types.Int64  `tfsdk:"rescan_interval_s"`
+	IgnoreDelete      types.Bool   `tfsdk:"ignore_delete"`
+	IgnorePermissions types.Bool   `tfsdk:"ignore_permissions"`
 }
 
 func (r *FolderResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -86,6 +87,12 @@ func (r *FolderResource) Schema(_ context.Context, _ resource.SchemaRequest, res
 				Default:     booldefault.StaticBool(false),
 				Description: "When true, deletions on other devices are not propagated to this instance's copy of the folder - the local file is kept instead of being removed. Meaningful on receiveonly/sendreceive folders; has no effect on a sendonly folder since it never receives changes.",
 			},
+			"ignore_permissions": schema.BoolAttribute{
+				Optional:    true,
+				Computed:    true,
+				Default:     booldefault.StaticBool(false),
+				Description: "When true, Syncthing neither syncs nor enforces permission bits - received files are created per the local umask instead of reproducing the source's modes. Load-bearing on receiveonly folders fed from hosts with restrictive umasks (the 2026-08-23 incident: seedbox-sourced 640 files were unreadable by the uid-568 arrs until this was enabled).",
+			},
 		},
 	}
 }
@@ -120,6 +127,7 @@ func (r *FolderResource) modelToFolder(ctx context.Context, m folderResourceMode
 		FSWatcherEnabled: m.FSWatcherEnabled.ValueBool(),
 		RescanIntervalS:  m.RescanIntervalS.ValueInt64(),
 		IgnoreDelete:     m.IgnoreDelete.ValueBool(),
+		IgnorePerms:      m.IgnorePermissions.ValueBool(),
 	}, nil
 }
 
@@ -133,14 +141,15 @@ func (r *FolderResource) folderToModel(ctx context.Context, f *folder) (folderRe
 		return folderResourceModel{}, fmt.Errorf("converting devices list: %v", diags)
 	}
 	return folderResourceModel{
-		ID:               types.StringValue(f.ID),
-		Label:            types.StringValue(f.Label),
-		Path:             types.StringValue(f.Path),
-		Type:             types.StringValue(f.Type),
-		Devices:          devicesList,
-		FSWatcherEnabled: types.BoolValue(f.FSWatcherEnabled),
-		RescanIntervalS:  types.Int64Value(f.RescanIntervalS),
-		IgnoreDelete:     types.BoolValue(f.IgnoreDelete),
+		ID:                types.StringValue(f.ID),
+		Label:             types.StringValue(f.Label),
+		Path:              types.StringValue(f.Path),
+		Type:              types.StringValue(f.Type),
+		Devices:           devicesList,
+		FSWatcherEnabled:  types.BoolValue(f.FSWatcherEnabled),
+		RescanIntervalS:   types.Int64Value(f.RescanIntervalS),
+		IgnoreDelete:      types.BoolValue(f.IgnoreDelete),
+		IgnorePermissions: types.BoolValue(f.IgnorePerms),
 	}, nil
 }
 
